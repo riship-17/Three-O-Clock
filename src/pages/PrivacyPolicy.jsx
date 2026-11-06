@@ -24,7 +24,7 @@ export default function PrivacyPolicy() {
           </div>
           <h1 className="text-4xl md:text-5xl font-serif font-bold text-charcoal mb-6">Privacy Policy</h1>
           <p className="text-stone font-medium text-lg uppercase tracking-widest">
-            Last Updated: March 2026
+            Last Updated: November 2026
           </p>
         </motion.div>
 
@@ -58,14 +58,28 @@ export default function PrivacyPolicy() {
           </section>
 
           <section className="mb-12">
-            <h2 className="text-2xl font-serif font-bold text-charcoal mb-4">3. Why We Collect It</h2>
+            <h2 className="text-2xl font-serif font-bold text-charcoal mb-4">3. Rewards Card &amp; Reminders</h2>
+            <p className="text-slate leading-relaxed mb-4">
+              If you use the digital rewards card or sign up for reminders from the menu page at your table, we store the details you give us in <strong>Google Cloud Firestore</strong>:
+            </p>
+            <ul className="list-disc pl-5 space-y-2 text-slate mb-6">
+              <li><strong>Rewards card:</strong> your mobile number and your stamp, visit and reward counts. Nothing else.</li>
+              <li><strong>Reminders (optional, only with your consent):</strong> your name, mobile number, and the day and month of your birthday and/or anniversary. We never ask for your birth year.</li>
+            </ul>
+            <p className="text-slate leading-relaxed">
+              We use these details only to keep track of your rewards and to send you offers and event updates on WhatsApp. Reminder details cannot be read back through the website. You can stop reminders and have your details deleted at any time with the "Stop reminders" link on the menu page, or by contacting us.
+            </p>
+          </section>
+
+          <section className="mb-12">
+            <h2 className="text-2xl font-serif font-bold text-charcoal mb-4">4. Why We Collect It</h2>
             <p className="text-slate leading-relaxed">
               The data collected helps us troubleshoot website errors, determine which menu items or events are most popular, and ensure our site runs smoothly across all devices. This allows us to provide a better, faster, and more tailored digital experience that matches the quality of our physical café.
             </p>
           </section>
 
           <section className="mb-12">
-            <h2 className="text-2xl font-serif font-bold text-charcoal mb-4">4. How to Opt-Out</h2>
+            <h2 className="text-2xl font-serif font-bold text-charcoal mb-4">5. How to Opt-Out</h2>
             <p className="text-slate leading-relaxed mb-4">
               You have full control over your data. You can easily opt-out of analytics tracking at any time by:
             </p>
@@ -77,7 +91,7 @@ export default function PrivacyPolicy() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-serif font-bold text-charcoal mb-4">5. Contact Us</h2>
+            <h2 className="text-2xl font-serif font-bold text-charcoal mb-4">6. Contact Us</h2>
             <p className="text-slate leading-relaxed">
               If you have any questions, concerns, or requests regarding this Privacy Policy or your data, please contact us at:
               <br /><br />

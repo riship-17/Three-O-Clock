@@ -1,0 +1,106 @@
+rules_version = '2';
+
+// Rewards card + reminders for the table QR page (/menu).
+//
+// The staff PIN lives in config/staff { pin: "123456" }, set by hand in the Firebase
+// console. Nobody can read it; stamp/redeem writes carry the PIN in an event doc and
+// these rules compare it server-side, so it never ships in the website bundle.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function validPhone(phone) {
+      return phone.matches('^[6-9][0-9]{9}$');
+    }
+
+    // Must match REWARD_GOAL in src/components/menu-hub/config.js.
+    function rewardGoal() {
+      return 6;
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    match /config/{docId} {
+      allow read, write: if false;
+    }
+
+    // One stamp card per 10-digit mobile number. Holds counts only, no personal details.
+    match /loyalty/{phone} {
+      allow get: if validPhone(phone);
+      allow list, delete: if false;
+
+      allow create: if validPhone(phone)
+        && request.resource.data.keys().hasOnly(['stamps', 'totalVisits', 'rewardsRedeemed', 'lastEventId', 'createdAt', 'updatedAt'])
+        && request.resource.data.stamps == 0
+        && request.resource.data.totalVisits == 0
+        && request.resource.data.rewardsRedeemed == 0
+        && request.resource.data.lastEventId == ''
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Every change to a card must be paired, in the same batch, with a brand-new
+      // event doc whose PIN the event rule below has checked.
+      function pairedWithNewEvent(type) {
+        let eventId = request.resource.data.lastEventId;
+        let eventPath = /databases/$(database)/documents/loyalty/$(phone)/events/$(eventId);
+        return eventId is string
+          && eventId != resource.data.lastEventId
+          && !exists(eventPath)
+          && existsAfter(eventPath)
+          && getAfter(eventPath).data.type == type;
+      }
+
+      function isStamp() {
+        return changedOnly(['stamps', 'totalVisits', 'lastEventId', 'updatedAt'])
+          && resource.data.stamps < rewardGoal()
+          && request.resource.data.stamps == resource.data.stamps + 1
+          && request.resource.data.totalVisits == resource.data.totalVisits + 1
+          && request.resource.data.updatedAt == request.time
+          && pairedWithNewEvent('stamp');
+      }
+
+      function isRedeem() {
+        return changedOnly(['stamps', 'rewardsRedeemed', 'lastEventId', 'updatedAt'])
+          && resource.data.stamps >= rewardGoal()
+          && request.resource.data.stamps == resource.data.stamps - rewardGoal()
+          && request.resource.data.rewardsRedeemed == resource.data.rewardsRedeemed + 1
+          && request.resource.data.updatedAt == request.time
+          && pairedWithNewEvent('redeem');
+      }
+
+      allow update: if isStamp() || isRedeem();
+
+      // Audit log of stamps and redemptions. Write-once, visible only in the console.
+      match /events/{eventId} {
+        allow read, update, delete: if false;
+        allow create: if request.resource.data.keys().hasOnly(['type', 'pin', 'createdAt'])
+          && request.resource.data.type in ['stamp', 'redeem']
+          && request.resource.data.pin == get(/databases/$(database)/documents/config/staff).data.pin
+          && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/loyalty/$(phone)).data.lastEventId == eventId;
+      }
+    }
+
+    // Opt-in birthday / anniversary reminders. Write-only from the site; staff read
+    // them in the Firebase console. Deleting is allowed so customers can opt out.
+    match /reminders/{phone} {
+      function validDay(value) {
+        return value is string
+          && (value == '' || value.matches('^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'));
+      }
+
+      allow read: if false;
+      allow delete: if validPhone(phone);
+      allow create, update: if validPhone(phone)
+        && request.resource.data.keys().hasOnly(['name', 'birthday', 'anniversary', 'consent', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && validDay(request.resource.data.birthday)
+        && validDay(request.resource.data.anniversary)
+        && request.resource.data.consent == true
+        && request.resource.data.updatedAt == request.time;
+    }
+  }
+}
