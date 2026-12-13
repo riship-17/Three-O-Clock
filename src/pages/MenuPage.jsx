@@ -12,7 +12,8 @@ const ReviewPanel = lazy(() => import('../components/menu-hub/ReviewPanel'));
 
 // Standalone page opened from the table QR code (/#menu, also /menu): a guest hub (rate
 // your visit, rewards card, must-try list, Instagram, birthday treats) above the printed
-// menu pages, stacked vertically with quick-jump chips. Same images as the Menu section.
+// menu pages, stacked vertically with quick-jump chips. Shows the same printed pages as the
+// Menu section, plus the current seasonal posters.
 const pageLabels = [
   'Cover',
   'Our Story',
@@ -28,18 +29,55 @@ const pageLabels = [
   'Specials',
 ];
 
-const pages = pageLabels.map((label, i) => {
-  const n = String(i + 1).padStart(2, '0');
-  return { label, small: `/menu/page-${n}-800.webp`, large: `/menu/page-${n}-1600.webp` };
-});
+// Seasonal posters lead the stack so guests see them first. They are standalone artwork
+// rather than printed menu pages, so they keep their own filenames and aspect ratios.
+const seasonalPages = [
+  {
+    label: 'Winter Special',
+    alt: 'Winter Special drinks: hot ube latte, ube shake, ube cold latte, hot saffron latte, tropical shake, saffron shake, cold saffron latte and coconut espresso',
+    small: '/menu/winter-drinks-800.webp',
+    large: '/menu/winter-drinks-full.webp',
+    largeWidth: 1055,
+    height: 1131,
+  },
+  {
+    label: 'Winter Special',
+    alt: 'Winter Special: Korean French Fries, crispy golden fries with a flavourful Korean-style seasoning',
+    small: '/menu/winter-fries-800.webp',
+    large: '/menu/winter-fries-full.webp',
+    largeWidth: 1087,
+    height: 1065,
+  },
+];
+
+// Printed menu pages are all A4 (800x1131).
+const pages = [
+  ...seasonalPages,
+  ...pageLabels.map((label, i) => {
+    const n = String(i + 1).padStart(2, '0');
+    return {
+      label,
+      alt: `Menu page ${i + 1}: ${label}`,
+      small: `/menu/page-${n}-800.webp`,
+      large: `/menu/page-${n}-1600.webp`,
+      largeWidth: 1600,
+      height: 1131,
+    };
+  }),
+];
+
+// MUST_TRY and SIGNATURE in config.js point at printed pages by their 0-based printed
+// index, which the seasonal posters shift along.
+const printedPage = (i) => seasonalPages.length + i;
 
 const categories = [
+  'Winter Special',
   'Hot Beverages',
   'Cold Beverages',
   'Food & Dessert',
   'Signature Collection',
   'Specials',
-].map((label) => ({ label, page: pageLabels.indexOf(label) }));
+].map((label) => ({ label, page: pages.findIndex((page) => page.label === label) }));
 
 const MENU_PDF = '/menu/three-oclock-menu.pdf';
 
@@ -86,7 +124,7 @@ export default function MenuPage() {
     return () => observer.disconnect();
   }, []);
 
-  const activeLabel = pageLabels[current];
+  const activeLabel = pages[current].label;
 
   // Center the active chip by scrolling only the chip row. scrollIntoView would
   // also scroll the window, which on mobile jumps the page back to the top
@@ -160,7 +198,7 @@ export default function MenuPage() {
 
           <button
             type="button"
-            onClick={() => jumpTo(categories[0].page)}
+            onClick={() => jumpTo(0)}
             className="mt-6 mx-auto flex flex-col items-center text-[10px] font-black uppercase tracking-[0.3em] text-[#8f908a]"
           >
             Browse the menu
@@ -204,11 +242,11 @@ export default function MenuPage() {
           >
             <img
               src={page.small}
-              srcSet={`${page.small} 800w, ${page.large} 1600w`}
+              srcSet={`${page.small} 800w, ${page.large} ${page.largeWidth}w`}
               sizes="(min-width: 768px) 768px, 100vw"
               width={800}
-              height={1131}
-              alt={`Menu page ${i + 1}: ${page.label}`}
+              height={page.height}
+              alt={page.alt}
               loading={i < 2 ? 'eager' : 'lazy'}
               decoding="async"
               className="w-full h-auto rounded-lg shadow-2xl bg-white/5"
@@ -250,7 +288,7 @@ export default function MenuPage() {
             <MustTryPanel
               onJump={(page) => {
                 setSheet(null);
-                requestAnimationFrame(() => jumpTo(page));
+                requestAnimationFrame(() => jumpTo(printedPage(page)));
               }}
             />
           )}
